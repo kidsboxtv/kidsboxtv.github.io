@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KIDSBOX TV - 키즈박스 라이브</title>
+  <meta name="description" content="온 가족이 함께 즐기는 키즈박스(KIDSBOX) 라이브 스트리밍 & 편성표 포털" />
+  <link rel="icon" type="image/png" href="img/kidsbox-logo.png" />
+
+  <!-- Google Fonts: 한글(Jua + Noto Sans KR) & 영문(Fredoka) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet" />
+
+  <!-- HLS.js (m3u8 실시간 스트리밍 지원) -->
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js"></script>
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- 은은한 배경 장식 -->
+  <div class="bg-orb orb-1" aria-hidden="true"></div>
+  <div class="bg-orb orb-2" aria-hidden="true"></div>
+
+  <!-- 상단 고정 헤더 -->
+  <header class="header-bar">
+    <div class="header-inner">
+      <a href="#" class="brand-link" aria-label="KIDSBOX 홈">
+        <div class="brand-badge">
+          <img src="img/kidsbox-logo.png" alt="KIDSBOX 로고" class="brand-logo-img" />
+        </div>
+        <div class="brand-text">
+          <span class="brand-name" id="siteTitle">KIDSBOX</span>
+          <span class="brand-sub" id="siteTagline">LIVE KIDS TV</span>
+        </div>
+      </a>
+
+      <div class="header-actions">
+        <div class="live-pill" title="현재 방송 상태">
+          <span class="live-dot"></span>
+          <span>ON AIR</span>
+        </div>
+        <button type="button" class="btn-icon" id="themeToggle" aria-label="화면 테마 전환" title="라이트/다크 모드 전환">
+          🌙
+        </button>
+        <button type="button" class="btn-schedule" id="openScheduleBtn">
+          <span>📅</span>
+          <span>편성표</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 콘텐츠 -->
+  <main class="main-container">
+    <!-- 플레이어 영역 -->
+    <section class="player-card" aria-label="실시간 방송 플레이어">
+      <div class="player-viewport" id="playerViewport">
+        <!-- HLS / MP4 플레이어 -->
+        <video id="videoPlayer" class="video-element" controls playsinline autoplay muted></video>
+        <!-- YouTube 임베드 플레이어 (필요 시 자동 전환) -->
+        <iframe
+          id="youtubePlayer"
+          class="youtube-element hidden"
+          title="KIDSBOX YouTube Player"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowfullscreen
+        ></iframe>
+
+        <!-- 플레이어 상단 오버레이 배지 -->
+        <div class="player-overlay-top">
+          <span class="channel-badge" id="activeChannelBadge">CH 1 · 키즈박스 온에어</span>
+        </div>
+
+        <!-- 플레이어 우측 하단 워터마크 오버레이 -->
+        <div class="player-watermark" id="playerWatermark" aria-hidden="true">
+          <img src="img/kidsbox-watermark.png" alt="" class="watermark-img" />
+        </div>
+      </div>
+
+      <!-- 채널 / 서버 전환 및 반복재생 컨트롤 바 -->
+      <div class="player-controls-bar">
+        <div class="channel-switcher" id="channelButtons" role="group" aria-label="채널 및 서버 선택">
+          <!-- app.js 에서 동적 생성 -->
+        </div>
+        <div class="playlist-controls" id="playlistControls" role="group" aria-label="방송 재생 제어">
+          <button type="button" class="ctrl-btn" id="prevVideoBtn" title="이전 영상">⏮ 이전</button>
+          <button type="button" class="ctrl-btn" id="nextVideoBtn" title="다음 영상">⏭ 다음</button>
+          <button type="button" class="ctrl-btn active" id="loopModeBtn" title="반복 재생 방식 전환">🔁 전체 반복</button>
+        </div>
+        <div class="player-tip" id="playerStatusText">
+          🔊 소리가 안 들리면 플레이어의 음소거를 해제해 주세요
+        </div>
+      </div>
+    </section>
+
+    <!-- 하단 정보 그리드 (좌측 2 : 우측 1 비율) -->
+    <section class="info-wrapper">
+      <!-- 좌측: 현재 방송 & 다음 방송 (EPG) -->
+      <article class="card-style epg-section" aria-label="현재 방송 및 편성표">
+        <div class="card-header-row">
+          <h2 class="section-heading">
+            <span class="heading-accent">📺</span> 지금 방송 중
+          </h2>
+          <span class="clock-badge" id="currentClock">--:--</span>
+        </div>
+
+        <div class="program-row" id="nowPlayingBox">
+          <div class="poster-box" id="nowPoster">🎨</div>
+          <div class="program-info">
+            <div class="program-meta-tags">
+              <span class="age-tag" id="nowCategory">전체관람가</span>
+              <span class="time-tag" id="nowTimeRange">00:00 ~ 00:00</span>
+            </div>
+            <h3 class="program-title" id="nowTitle">방송 정보를 불러오는 중...</h3>
+            <p class="program-desc" id="nowDesc"></p>
+            <div class="progress-wrap" aria-label="방송 진행률">
+              <div class="progress-track">
+                <div class="progress-fill" id="nowProgressBar" style="width: 45%"></div>
+              </div>
+              <span class="progress-label" id="nowRemaining">진행 중</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="upcoming-header">
+          <span>⏭️ 다음 방송 예정</span>
+          <button type="button" class="link-btn" id="openScheduleLink">전체 보기 →</button>
+        </div>
+
+        <div class="upcoming-programs" id="upcomingList">
+          <!-- app.js 에서 동적 생성 -->
+        </div>
+      </article>
+
+      <!-- 우측: 응원/공지 & 주소 복사 위젯 -->
+      <aside class="card-style side-section" aria-label="프로젝트 정보 및 공유">
+        <div class="support-banner">
+          <div class="support-emoji">🎁</div>
+          <h2 class="support-title" id="supportTitle">KIDSBOX 응원하기</h2>
+          <p class="support-text" id="supportDesc">
+            아이들이 즐겁고 안전하게 볼 수 있는 키즈박스를 함께 만들어가요!
+          </p>
+          <a href="#" target="_blank" rel="noopener noreferrer" class="btn-support" id="supportBtn">
+            💖 프로젝트 후원 / 방명록
+          </a>
+        </div>
+
+        <div class="widget-separator"></div>
+
+        <div class="resource-block">
+          <div class="resource-title">
+            <span>🔗</span> 홈페이지 주소 공유
+          </div>
+          <div class="copy-widget">
+            <input type="text" class="copy-input" id="shareUrlInput" readonly value="https://kidsboxtv.github.io" />
+            <button type="button" class="copy-btn" data-copy-target="shareUrlInput">복사</button>
+          </div>
+        </div>
+
+        <div class="resource-block">
+          <div class="resource-title">
+            <span>📜</span> 스트림 / M3U 플레이리스트
+          </div>
+          <div class="copy-widget">
+            <input type="text" class="copy-input" id="m3uInput" readonly value="" />
+            <button type="button" class="copy-btn" data-copy-target="m3uInput">복사</button>
+          </div>
+        </div>
+
+        <div class="notice-box" id="noticeBox">
+          <strong>📢 안내</strong>
+          <p id="noticeText">이 페이지는 GitHub Pages에서 무료로 운영되는 정적 웹 포털입니다.</p>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>© <span id="footerYear">2026</span> <strong id="footerBrand">KIDSBOX</strong> · Made for Kids &amp; Family</p>
+  </footer>
+
+  <!-- 전체 편성표 모달 -->
+  <div class="modal-backdrop hidden" id="scheduleModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="modalTitle">📅 오늘의 키즈박스 편성표</h2>
+        <button type="button" class="modal-close" id="closeScheduleBtn" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body" id="fullScheduleList">
+        <!-- app.js 에서 동적 생성 -->
+      </div>
+    </div>
+  </div>
+
+  <!-- 복사 알림 토스트 -->
+  <div class="toast hidden" id="toastMsg" role="status" aria-live="polite">복사되었습니다!</div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
