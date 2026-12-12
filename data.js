@@ -4,7 +4,7 @@
  */
 window.KIDSBOX_CONFIG = {
   siteTitle: "KIDSBOX",
-  siteTagline: "우리 아이 행복 방송국",
+  siteTagline: "다함께 추억의 친구",
   shareUrl: "https://kidsboxtv.github.io",
   m3uUrl: "https://kidsboxtv.github.io/playlist.m3u",
 
