@@ -206,6 +206,39 @@ window.KIDSBOX_CONFIG = {
       emoji: "🎁",
       color: "#9B5DE5",
       desc: "키즈박스 편성에 포함된 스페셜 방송 클립"
+    },
+    {
+      id: "prog-15",
+      file: "알라 키즈박스.mp4",
+      src: "mov/알라 키즈박스.mp4",
+      durationSec: 3372,
+      title: "알라 키즈박스",
+      category: "특집 애니메이션",
+      emoji: "🧞",
+      color: "#4CC9F0",
+      desc: "키즈박스와 함께하는 알라 특집 장편 방송"
+    },
+    {
+      id: "prog-16",
+      file: "키즈박스 다이노소어.mp4",
+      src: "mov/키즈박스 다이노소어.mp4",
+      durationSec: 2739,
+      title: "키즈박스 다이노소어",
+      category: "특집 애니메이션",
+      emoji: "🦕",
+      color: "#06D6A0",
+      desc: "키즈박스와 함께하는 다이노소어 특집 장편 방송"
+    },
+    {
+      id: "prog-17",
+      file: "토이스 키즈박스.mp4",
+      src: "mov/토이스 키즈박스.mp4",
+      durationSec: 1393,
+      title: "토이스 키즈박스",
+      category: "특집 애니메이션",
+      emoji: "🧸",
+      color: "#FFD166",
+      desc: "키즈박스와 함께하는 토이스 특집 방송"
     }
   ]
 };

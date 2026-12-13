@@ -55,12 +55,22 @@
       .join("/");
   }
 
-  /** 초(seconds)를 MM:SS 형식으로 포맷 */
+  /** 초(seconds)를 MM:SS 또는 HH:MM:SS 형식으로 포맷 */
   function formatSeconds(sec) {
     const total = Math.max(0, Math.round(sec || 0));
-    const mm = String(Math.floor(total / 60)).padStart(2, "0");
+    const hh = Math.floor(total / 3600);
+    const mm = String(Math.floor((total % 3600) / 60)).padStart(2, "0");
     const ss = String(total % 60).padStart(2, "0");
-    return `${mm}:${ss}`;
+    return hh > 0 ? `${String(hh).padStart(2, "0")}:${mm}:${ss}` : `${mm}:${ss}`;
+  }
+
+  /** 재생 길이를 읽기 쉬운 한국어(예: 6초, 56분 12초)로 포맷 */
+  function formatDurationLabel(sec) {
+    const total = Math.max(0, Math.round(sec || 0));
+    if (total < 60) return `${total}초`;
+    const mins = Math.floor(total / 60);
+    const secs = total % 60;
+    return secs > 0 ? `${mins}분 ${secs}초` : `${mins}분`;
   }
 
   /** 편성표 각 항목의 누적 시작/종료 오프셋 계산 */
@@ -234,7 +244,7 @@
     const remainSec = Math.max(0, Math.ceil(videoDuration - currentTime));
 
     els.nowProgressBar.style.width = `${percent}%`;
-    els.nowRemaining.textContent = `${formatSeconds(currentTime)} / ${formatSeconds(videoDuration)} · ${remainSec}초 남음`;
+    els.nowRemaining.textContent = `${formatSeconds(currentTime)} / ${formatSeconds(videoDuration)} · ${formatDurationLabel(remainSec)} 남음`;
   }
 
   /** 현재 시계 및 EPG(지금 방송 중 + 다음 방송 예정) 업데이트 */
@@ -256,7 +266,7 @@
 
     els.nowPoster.textContent = item.emoji || "📺";
     els.nowCategory.textContent = item.category || "전체관람가";
-    els.nowTimeRange.textContent = `#${trackNo} / ${timeline.length} · ${formatSeconds(startSec)} ~ ${formatSeconds(endSec)} (${duration}초)`;
+    els.nowTimeRange.textContent = `#${trackNo} / ${timeline.length} · ${formatSeconds(startSec)} ~ ${formatSeconds(endSec)} (${formatDurationLabel(duration)})`;
     els.nowTitle.textContent = item.title;
     els.nowDesc.textContent = `${item.desc} (파일: ${item.file})`;
 
@@ -324,7 +334,7 @@
 
       const timeDiv = document.createElement("div");
       timeDiv.className = "schedule-row-time";
-      timeDiv.textContent = `#${trackNo} · ${formatSeconds(startSec)} ~ ${formatSeconds(endSec)} (${duration}초) · ${item.category}`;
+      timeDiv.textContent = `#${trackNo} · ${formatSeconds(startSec)} ~ ${formatSeconds(endSec)} (${formatDurationLabel(duration)}) · ${item.category}`;
 
       const titleDiv = document.createElement("div");
       titleDiv.className = "schedule-row-title";
