@@ -15,7 +15,7 @@ window.KIDSBOX_CONFIG = {
     buttonUrl: "https://github.com"
   },
 
-  notice: "mov 폴더의 모든 방송 영상이 편성표 순서대로 연속 반복재생됩니다. 편성표에서 원하는 프로그램을 클릭해 바로 시청할 수도 있어요!",
+  notice: "모든 방송 영상이 순서대로 연속 반복재생됩니다.",
 
   /**
    * 채널 / 서버 목록

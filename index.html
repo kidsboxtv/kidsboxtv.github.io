@@ -43,7 +43,7 @@
         <button type="button" class="btn-icon" id="themeToggle" aria-label="화면 테마 전환" title="라이트/다크 모드 전환">
           🌙
         </button>
-        <button type="button" class="btn-schedule" id="openScheduleBtn">
+        <button type="button" class="btn-schedule hidden" id="openScheduleBtn" aria-hidden="true">
           <span>📅</span>
           <span>편성표</span>
         </button>
@@ -84,8 +84,8 @@
           <!-- app.js 에서 동적 생성 -->
         </div>
         <div class="playlist-controls" id="playlistControls" role="group" aria-label="방송 재생 제어">
-          <button type="button" class="ctrl-btn" id="prevVideoBtn" title="이전 영상">⏮ 이전</button>
-          <button type="button" class="ctrl-btn" id="nextVideoBtn" title="다음 영상">⏭ 다음</button>
+          <button type="button" class="ctrl-btn hidden" id="prevVideoBtn" title="이전 영상" aria-hidden="true">⏮ 이전</button>
+          <button type="button" class="ctrl-btn hidden" id="nextVideoBtn" title="다음 영상" aria-hidden="true">⏭ 다음</button>
           <button type="button" class="ctrl-btn active" id="loopModeBtn" title="반복 재생 방식 전환">🔁 전체 반복</button>
         </div>
         <div class="player-tip" id="playerStatusText">
@@ -123,12 +123,12 @@
           </div>
         </div>
 
-        <div class="upcoming-header">
+        <div class="upcoming-header hidden" aria-hidden="true">
           <span>⏭️ 다음 방송 예정</span>
-          <button type="button" class="link-btn" id="openScheduleLink">전체 보기 →</button>
+          <button type="button" class="link-btn hidden" id="openScheduleLink" aria-hidden="true">전체 보기 →</button>
         </div>
 
-        <div class="upcoming-programs" id="upcomingList">
+        <div class="upcoming-programs hidden" id="upcomingList" aria-hidden="true">
           <!-- app.js 에서 동적 생성 -->
         </div>
       </article>
