@@ -40,6 +40,10 @@
           <span class="live-dot"></span>
           <span>ON AIR</span>
         </div>
+        <button type="button" class="btn-event" id="openEventBtn" aria-label="론칭 이벤트 퀴즈 열기" title="키즈박스 론칭 이벤트">
+          <span>🎉</span>
+          <span>이벤트</span>
+        </button>
         <button type="button" class="btn-icon" id="themeToggle" aria-label="화면 테마 전환" title="라이트/다크 모드 전환">
           🌙
         </button>
@@ -189,6 +193,64 @@
       </div>
       <div class="modal-body" id="fullScheduleList">
         <!-- app.js 에서 동적 생성 -->
+      </div>
+    </div>
+  </div>
+
+  <!-- 폭죽 효과 캔버스 (정답 당첨 시 전체 화면에 표시) -->
+  <canvas id="fireworksCanvas" class="fireworks-canvas hidden" aria-hidden="true"></canvas>
+
+  <!-- 키즈박스 론칭 이벤트 퀴즈 팝업 -->
+  <div class="modal-backdrop event-modal-backdrop hidden" id="eventQuizModal" role="dialog" aria-modal="true" aria-labelledby="eventModalTitle">
+    <div class="event-modal-card" id="eventModalCard">
+      <button type="button" class="modal-close event-close" id="closeEventBtn" aria-label="이벤트 팝업 닫기">✕</button>
+
+      <!-- 퀴즈 문제 화면 -->
+      <div class="event-quiz-view" id="eventQuizView">
+        <div class="event-badge">🎉 키즈박스 론칭 이벤트</div>
+        <h2 class="event-question" id="eventModalTitle">키즈는 무슨뜻 ?</h2>
+        <p class="event-subtitle">정답을 맞히고 화려한 당첨 혜택을 확인해 보세요!</p>
+
+        <div class="event-options" role="group" aria-label="퀴즈 보기">
+          <button type="button" class="event-option-btn" data-answer="1">
+            <span class="option-num">1</span>
+            <span class="option-text">키즈박스는 고전 채널이 아니다.</span>
+          </button>
+          <button type="button" class="event-option-btn" data-answer="2">
+            <span class="option-num">2</span>
+            <span class="option-text">키즈박스는 고전채널이다.</span>
+          </button>
+          <button type="button" class="event-option-btn" data-answer="3">
+            <span class="option-num">3</span>
+            <span class="option-text">키즈박스는 유아채널이다.</span>
+          </button>
+        </div>
+
+        <p class="event-feedback hidden" id="eventFeedback" role="alert" aria-live="assertive"></p>
+      </div>
+
+      <!-- 정답 당첨 화면 -->
+      <div class="event-win-view hidden" id="eventWinView" aria-live="polite">
+        <div class="win-sparkles" aria-hidden="true">
+          <span class="sparkle s1">✦</span>
+          <span class="sparkle s2">★</span>
+          <span class="sparkle s3">✨</span>
+          <span class="sparkle s4">✦</span>
+          <span class="sparkle s5">★</span>
+          <span class="sparkle s6">✨</span>
+        </div>
+        <div class="win-badge">🎊 정답입니다! 🎊</div>
+        <div class="win-title-wrap">
+          <h2 class="win-title" data-text="당첨!">당첨!</h2>
+        </div>
+        <p class="win-desc">
+          <strong>2번!</strong> 키즈박스는 고전채널이다!<br />
+          키즈박스 론칭 이벤트 정답을 맞히셨습니다 🎉
+        </p>
+        <div class="win-actions">
+          <button type="button" class="btn-fireworks-more" id="moreFireworksBtn">🎆 폭죽 더 터뜨리기</button>
+          <button type="button" class="btn-event-close-win" id="finishEventBtn">방송 보러가기 →</button>
+        </div>
       </div>
     </div>
   </div>

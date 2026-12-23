@@ -43,6 +43,16 @@
     noticeText: document.getElementById("noticeText"),
     scheduleModal: document.getElementById("scheduleModal"),
     fullScheduleList: document.getElementById("fullScheduleList"),
+    openEventBtn: document.getElementById("openEventBtn"),
+    eventQuizModal: document.getElementById("eventQuizModal"),
+    eventModalCard: document.getElementById("eventModalCard"),
+    eventQuizView: document.getElementById("eventQuizView"),
+    eventWinView: document.getElementById("eventWinView"),
+    eventFeedback: document.getElementById("eventFeedback"),
+    closeEventBtn: document.getElementById("closeEventBtn"),
+    moreFireworksBtn: document.getElementById("moreFireworksBtn"),
+    finishEventBtn: document.getElementById("finishEventBtn"),
+    fireworksCanvas: document.getElementById("fireworksCanvas"),
     themeToggle: document.getElementById("themeToggle"),
     toastMsg: document.getElementById("toastMsg")
   };
@@ -495,8 +505,240 @@
       if (e.target === els.scheduleModal) closeModal();
     });
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") closeModal();
+      if (e.key === "Escape") {
+        closeModal();
+        closeEventModal();
+      }
     });
+  }
+
+  /* === 론칭 이벤트 퀴즈 팝업 & 폭죽 효과 === */
+  const CORRECT_ANSWER = "2";
+  const FIREWORK_COLORS = [
+    "#ffd166",
+    "#ff6b9d",
+    "#4cc9f0",
+    "#06d6a0",
+    "#ff9f1c",
+    "#ffffff",
+    "#c77dff",
+    "#ff4d6d"
+  ];
+  let fireworksRaf = null;
+  let fireworksInterval = null;
+  let fireworksParticles = [];
+  let fireworksRockets = [];
+
+  function resizeFireworksCanvas() {
+    if (!els.fireworksCanvas) return;
+    els.fireworksCanvas.width = window.innerWidth;
+    els.fireworksCanvas.height = window.innerHeight;
+  }
+
+  function spawnFireworkBurst(x, y) {
+    const colorA = FIREWORK_COLORS[Math.floor(Math.random() * FIREWORK_COLORS.length)];
+    const colorB = FIREWORK_COLORS[Math.floor(Math.random() * FIREWORK_COLORS.length)];
+    const count = 56 + Math.floor(Math.random() * 28);
+
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
+      const speed = 2 + Math.random() * 5.8;
+      fireworksParticles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        alpha: 1,
+        decay: 0.011 + Math.random() * 0.012,
+        size: 2 + Math.random() * 2.8,
+        color: i % 2 === 0 ? colorA : colorB,
+        gravity: 0.065 + Math.random() * 0.025,
+        sparkle: Math.random() > 0.55
+      });
+    }
+  }
+
+  function launchRocket(targetX, targetY) {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const x = typeof targetX === "number" ? targetX : w * (0.14 + Math.random() * 0.72);
+    const goalY = typeof targetY === "number" ? targetY : h * (0.14 + Math.random() * 0.42);
+    fireworksRockets.push({
+      x,
+      y: h + 12,
+      vx: (Math.random() - 0.5) * 1.4,
+      vy: -(9.5 + Math.random() * 4),
+      targetY: goalY,
+      color: FIREWORK_COLORS[Math.floor(Math.random() * FIREWORK_COLORS.length)]
+    });
+  }
+
+  function fireSalvo() {
+    if (!els.fireworksCanvas || els.fireworksCanvas.classList.contains("hidden")) return;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    spawnFireworkBurst(w * 0.25, h * 0.28);
+    spawnFireworkBurst(w * 0.75, h * 0.26);
+    setTimeout(() => {
+      if (!els.fireworksCanvas.classList.contains("hidden")) spawnFireworkBurst(w * 0.5, h * 0.2);
+    }, 160);
+    setTimeout(() => {
+      if (!els.fireworksCanvas.classList.contains("hidden")) launchRocket();
+    }, 260);
+    setTimeout(() => {
+      if (!els.fireworksCanvas.classList.contains("hidden")) launchRocket();
+    }, 420);
+  }
+
+  function renderFireworksFrame() {
+    const canvas = els.fireworksCanvas;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width;
+    const h = canvas.height;
+
+    ctx.clearRect(0, 0, w, h);
+
+    // 로켓 상승
+    for (let i = fireworksRockets.length - 1; i >= 0; i--) {
+      const r = fireworksRockets[i];
+      r.x += r.vx;
+      r.y += r.vy;
+      r.vy += 0.14;
+
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, 3, 0, Math.PI * 2);
+      ctx.fillStyle = r.color;
+      ctx.fill();
+
+      if (r.y <= r.targetY || r.vy >= 0) {
+        spawnFireworkBurst(r.x, r.y);
+        fireworksRockets.splice(i, 1);
+      }
+    }
+
+    // 폭죽 파편
+    for (let i = fireworksParticles.length - 1; i >= 0; i--) {
+      const p = fireworksParticles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vx *= 0.985;
+      p.vy = p.vy * 0.985 + p.gravity;
+      p.alpha -= p.decay;
+
+      if (p.alpha <= 0) {
+        fireworksParticles.splice(i, 1);
+        continue;
+      }
+
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.alpha);
+      ctx.fillStyle = p.color;
+      ctx.shadowColor = p.color;
+      ctx.shadowBlur = p.sparkle ? 12 : 6;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    if (!canvas.classList.contains("hidden")) {
+      fireworksRaf = requestAnimationFrame(renderFireworksFrame);
+    }
+  }
+
+  function startFireworks() {
+    if (!els.fireworksCanvas) return;
+    stopFireworks();
+    resizeFireworksCanvas();
+    els.fireworksCanvas.classList.remove("hidden");
+    fireSalvo();
+    fireworksInterval = setInterval(() => {
+      launchRocket();
+      if (Math.random() > 0.35) launchRocket();
+    }, 650);
+    fireworksRaf = requestAnimationFrame(renderFireworksFrame);
+  }
+
+  function stopFireworks() {
+    if (fireworksRaf) {
+      cancelAnimationFrame(fireworksRaf);
+      fireworksRaf = null;
+    }
+    if (fireworksInterval) {
+      clearInterval(fireworksInterval);
+      fireworksInterval = null;
+    }
+    fireworksParticles = [];
+    fireworksRockets = [];
+    if (els.fireworksCanvas) {
+      const ctx = els.fireworksCanvas.getContext("2d");
+      ctx.clearRect(0, 0, els.fireworksCanvas.width, els.fireworksCanvas.height);
+      els.fireworksCanvas.classList.add("hidden");
+    }
+  }
+
+  function openEventModal() {
+    if (!els.eventQuizModal) return;
+    stopFireworks();
+    els.eventModalCard.classList.remove("is-winner");
+    els.eventQuizView.classList.remove("hidden");
+    els.eventWinView.classList.add("hidden");
+    els.eventFeedback.classList.add("hidden");
+    els.eventFeedback.textContent = "";
+    els.eventQuizModal.querySelectorAll(".event-option-btn").forEach((btn) => {
+      btn.classList.remove("is-wrong", "is-correct");
+    });
+    els.eventQuizModal.classList.remove("hidden");
+  }
+
+  function closeEventModal() {
+    if (!els.eventQuizModal) return;
+    els.eventQuizModal.classList.add("hidden");
+    stopFireworks();
+  }
+
+  function initEventQuiz() {
+    if (!els.eventQuizModal) return;
+
+    window.addEventListener("resize", () => {
+      if (!els.fireworksCanvas.classList.contains("hidden")) {
+        resizeFireworksCanvas();
+      }
+    });
+
+    els.openEventBtn?.addEventListener("click", openEventModal);
+    els.closeEventBtn?.addEventListener("click", closeEventModal);
+    els.finishEventBtn?.addEventListener("click", closeEventModal);
+    els.moreFireworksBtn?.addEventListener("click", fireSalvo);
+
+    els.eventQuizModal.addEventListener("click", (e) => {
+      if (e.target === els.eventQuizModal) closeEventModal();
+    });
+
+    els.eventQuizModal.querySelectorAll(".event-option-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const answer = btn.getAttribute("data-answer");
+        if (answer === CORRECT_ANSWER) {
+          btn.classList.add("is-correct");
+          els.eventFeedback.classList.add("hidden");
+          els.eventQuizView.classList.add("hidden");
+          els.eventWinView.classList.remove("hidden");
+          els.eventModalCard.classList.add("is-winner");
+          startFireworks();
+        } else {
+          btn.classList.remove("is-wrong");
+          // reflow로 흔들림 애니메이션 재실행
+          void btn.offsetWidth;
+          btn.classList.add("is-wrong");
+          els.eventFeedback.textContent = "❌ 아쉬워요! 다시 선택해 보세요 😊";
+          els.eventFeedback.classList.remove("hidden");
+        }
+      });
+    });
+
+    // 사이트 접속 시 이벤트 팝업 자동 표시
+    openEventModal();
   }
 
   /** 초기 정적 텍스트 바인딩 */
@@ -524,6 +766,7 @@
     hydrateBranding();
     initTheme();
     initModal();
+    initEventQuiz();
     initPlayerEvents();
     selectChannel(activeChannelId);
     setInterval(updateClock, 15000);
