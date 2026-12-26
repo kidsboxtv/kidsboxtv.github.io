@@ -239,6 +239,17 @@ window.KIDSBOX_CONFIG = {
       emoji: "🧸",
       color: "#FFD166",
       desc: "키즈박스와 함께하는 토이스 특집 방송"
+    },
+    {
+      id: "prog-18",
+      file: "코리아 카툰 타임 스쿨  사운드.mp4",
+      src: "mov/코리아 카툰 타임 스쿨  사운드.mp4",
+      durationSec: 29,
+      title: "코리아 카툰 타임 스쿨",
+      category: "오리지널 애니메이션",
+      emoji: "🏫",
+      color: "#FF6B9D",
+      desc: "키즈박스 오리지널 코리아 카툰 타임 스쿨 사운드 버전"
     }
   ]
 };
