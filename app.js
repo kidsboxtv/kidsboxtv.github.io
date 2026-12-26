@@ -9,6 +9,9 @@
   let currentProgramIndex = 0;
   let loopMode = "playlist"; // "playlist" (전체 반복) | "single" (한 편 반복)
   let consecutiveErrors = 0;
+  let pendingRandomSeek = null;
+  let controlsHideTimer = null;
+  let lastVolume = 1;
   let toastTimer = null;
 
   const els = {
@@ -16,10 +19,23 @@
     siteTagline: document.getElementById("siteTagline"),
     footerBrand: document.getElementById("footerBrand"),
     footerYear: document.getElementById("footerYear"),
+    playerViewport: document.getElementById("playerViewport"),
     videoPlayer: document.getElementById("videoPlayer"),
     youtubePlayer: document.getElementById("youtubePlayer"),
     playerWatermark: document.getElementById("playerWatermark"),
     activeChannelBadge: document.getElementById("activeChannelBadge"),
+    liveUnmutePill: document.getElementById("liveUnmutePill"),
+    liveCenterPlay: document.getElementById("liveCenterPlay"),
+    liveControls: document.getElementById("liveControls"),
+    livePlayBtn: document.getElementById("livePlayBtn"),
+    livePlayIcon: document.getElementById("livePlayIcon"),
+    liveMuteBtn: document.getElementById("liveMuteBtn"),
+    liveMuteIcon: document.getElementById("liveMuteIcon"),
+    liveVolumeSlider: document.getElementById("liveVolumeSlider"),
+    liveBadgeBtn: document.getElementById("liveBadgeBtn"),
+    liveProgramTitle: document.getElementById("liveProgramTitle"),
+    liveFullscreenBtn: document.getElementById("liveFullscreenBtn"),
+    liveFullscreenIcon: document.getElementById("liveFullscreenIcon"),
     channelButtons: document.getElementById("channelButtons"),
     playlistControls: document.getElementById("playlistControls"),
     prevVideoBtn: document.getElementById("prevVideoBtn"),
@@ -116,12 +132,36 @@
     return config.channels.find((ch) => ch.id === activeChannelId) || config.channels[0];
   }
 
+  /** 전체 편성표 타임라인에서 랜덤 재생 위치(프로그램 인덱스 + 시작 초) 선택 */
+  function getRandomStartPosition() {
+    const timeline = getScheduleTimeline();
+    if (!timeline.length) return { index: 0, offsetSec: 0 };
+
+    const totalDuration = timeline[timeline.length - 1].endSec;
+    const randomSec = Math.random() * totalDuration;
+    const entry =
+      timeline.find((item) => randomSec >= item.startSec && randomSec < item.endSec) ||
+      timeline[0];
+
+    let offsetSec = randomSec - entry.startSec;
+    if (entry.duration > 4) {
+      offsetSec = Math.min(offsetSec, entry.duration - 3);
+    } else {
+      offsetSec = 0;
+    }
+
+    return { index: entry.index, offsetSec: Math.max(0, offsetSec) };
+  }
+
   /** 편성표 플레이리스트의 특정 인덱스 영상 재생 */
-  function playProgramAt(index) {
+  function playProgramAt(index, startOffsetSec = null) {
     const list = config.schedule || [];
     if (!list.length) return;
 
     currentProgramIndex = ((index % list.length) + list.length) % list.length;
+    pendingRandomSeek =
+      typeof startOffsetSec === "number" && startOffsetSec > 0 ? startOffsetSec : null;
+
     const program = list[currentProgramIndex];
     const channel = getActiveChannel();
 
@@ -138,18 +178,19 @@
     els.youtubePlayer.classList.add("hidden");
     els.videoPlayer.classList.remove("hidden");
     els.playerWatermark.classList.remove("hidden");
+    els.liveControls.classList.remove("hidden");
     els.playlistControls.classList.remove("hidden");
 
-    const trackNo = String(currentProgramIndex + 1).padStart(2, "0");
-    els.activeChannelBadge.textContent = `${getActiveChannel().label} · #${trackNo}/${list.length}`;
+    els.activeChannelBadge.textContent = getActiveChannel().label;
+    els.liveProgramTitle.textContent = program.title;
 
     els.videoPlayer.loop = loopMode === "single";
     els.videoPlayer.src = encodeAssetPath(program.src);
     els.videoPlayer.play().catch(() => {});
 
-    const modeLabel = loopMode === "single" ? "한 편 반복 중" : "전체 편성 연속 반복 중";
-    els.playerStatusText.textContent = `🎬 ${program.title} (${modeLabel} · 음소거 해제 가능)`;
+    els.playerStatusText.textContent = `📡 실시간 방송 중 · ${program.title}`;
 
+    syncLiveControlsUi();
     updateEpg();
     if (!els.scheduleModal.classList.contains("hidden")) {
       renderFullSchedule();
@@ -157,7 +198,7 @@
   }
 
   /** 채널 전환 및 플레이어 로드 */
-  function selectChannel(channelId) {
+  function selectChannel(channelId, useRandomStart = false) {
     const channel = config.channels.find((ch) => ch.id === channelId) || config.channels[0];
     if (!channel) return;
 
@@ -167,18 +208,28 @@
 
     if (channel.type === "playlist") {
       consecutiveErrors = 0;
-      playProgramAt(currentProgramIndex);
+      if (useRandomStart) {
+        const { index, offsetSec } = getRandomStartPosition();
+        playProgramAt(index, offsetSec);
+      } else {
+        playProgramAt(currentProgramIndex);
+      }
       return;
     }
 
+    pendingRandomSeek = null;
     els.playlistControls.classList.add("hidden");
     els.activeChannelBadge.textContent = channel.label;
+    els.liveProgramTitle.textContent = channel.label;
 
     if (channel.type === "youtube") {
       els.videoPlayer.pause();
       els.videoPlayer.removeAttribute("src");
       els.videoPlayer.classList.add("hidden");
       els.playerWatermark.classList.add("hidden");
+      els.liveControls.classList.add("hidden");
+      els.liveUnmutePill.classList.add("hidden");
+      els.liveCenterPlay.classList.add("hidden");
       els.youtubePlayer.classList.remove("hidden");
       els.youtubePlayer.src = buildYoutubeEmbedUrl(channel.src);
       els.playerStatusText.textContent = "▶️ YouTube 채널 재생 중";
@@ -190,6 +241,7 @@
     els.youtubePlayer.classList.add("hidden");
     els.videoPlayer.classList.remove("hidden");
     els.playerWatermark.classList.remove("hidden");
+    els.liveControls.classList.remove("hidden");
 
     if (channel.type === "hls") {
       els.videoPlayer.loop = false;
@@ -204,7 +256,8 @@
         els.videoPlayer.src = channel.src;
         els.videoPlayer.play().catch(() => {});
       }
-      els.playerStatusText.textContent = "📡 실시간 HLS 스트림 재생 중 (음소거 해제 가능)";
+      els.playerStatusText.textContent = "📡 실시간 HLS 스트림 재생 중";
+      syncLiveControlsUi();
       updateEpg();
       return;
     }
@@ -213,7 +266,8 @@
     els.videoPlayer.loop = true;
     els.videoPlayer.src = encodeAssetPath(channel.src);
     els.videoPlayer.play().catch(() => {});
-    els.playerStatusText.textContent = "🎬 영상 반복 재생 중 (음소거 해제 가능)";
+    els.playerStatusText.textContent = "📡 실시간 방송 중";
+    syncLiveControlsUi();
     updateEpg();
   }
 
@@ -382,10 +436,149 @@
     });
   }
 
+  /** 자체 제작 실시간 방송 컨트롤 UI 상태 동기화 */
+  function syncLiveControlsUi() {
+    const channel = getActiveChannel();
+    const isYoutube = channel?.type === "youtube";
+    if (isYoutube) return;
+
+    const isPaused = els.videoPlayer.paused;
+    const isMuted = els.videoPlayer.muted || els.videoPlayer.volume === 0;
+    const isFullscreen = document.fullscreenElement === els.playerViewport;
+
+    els.playerViewport.classList.toggle("is-paused", isPaused);
+    els.liveBadgeBtn.classList.toggle("is-paused", isPaused);
+    els.liveCenterPlay.classList.toggle("hidden", !isPaused);
+    els.livePlayIcon.textContent = isPaused ? "▶" : "⏸";
+    els.livePlayBtn.setAttribute("aria-label", isPaused ? "재생" : "일시정지");
+
+    els.liveMuteIcon.textContent = isMuted ? "🔇" : "🔊";
+    els.liveMuteBtn.setAttribute("aria-label", isMuted ? "소리 켜기" : "음소거");
+    els.liveUnmutePill.classList.toggle("hidden", !isMuted);
+    els.liveVolumeSlider.value = els.videoPlayer.muted ? "0" : String(els.videoPlayer.volume);
+
+    els.liveFullscreenIcon.textContent = isFullscreen ? "🗗" : "⛶";
+    els.liveFullscreenBtn.setAttribute("aria-label", isFullscreen ? "전체화면 종료" : "전체화면");
+  }
+
+  /** 마우스/터치 시 컨트롤 바 일시 표시 */
+  function showControlsTemporarily() {
+    els.playerViewport.classList.add("controls-visible");
+    clearTimeout(controlsHideTimer);
+    controlsHideTimer = setTimeout(() => {
+      if (!els.videoPlayer.paused) {
+        els.playerViewport.classList.remove("controls-visible");
+      }
+    }, 2500);
+  }
+
+  /** 재생 / 일시정지 전환 */
+  function togglePlayPause() {
+    if (els.videoPlayer.paused) {
+      els.videoPlayer.play().catch(() => {});
+    } else {
+      els.videoPlayer.pause();
+    }
+    showControlsTemporarily();
+  }
+
+  /** 음소거 해제 */
+  function unmutePlayer() {
+    els.videoPlayer.muted = false;
+    if (els.videoPlayer.volume === 0) {
+      els.videoPlayer.volume = lastVolume > 0 ? lastVolume : 1;
+    }
+    if (els.videoPlayer.paused) {
+      els.videoPlayer.play().catch(() => {});
+    }
+    syncLiveControlsUi();
+    showControlsTemporarily();
+  }
+
+  /** 음소거 토글 */
+  function toggleMute() {
+    if (els.videoPlayer.muted || els.videoPlayer.volume === 0) {
+      unmutePlayer();
+    } else {
+      lastVolume = els.videoPlayer.volume;
+      els.videoPlayer.muted = true;
+      syncLiveControlsUi();
+      showControlsTemporarily();
+    }
+  }
+
+  /** 전체화면 전환 (워터마크와 자체 컨트롤 유지) */
+  function toggleFullscreen() {
+    if (document.fullscreenElement === els.playerViewport) {
+      document.exitFullscreen?.().catch(() => {});
+    } else if (els.playerViewport.requestFullscreen) {
+      els.playerViewport.requestFullscreen().catch(() => {});
+    } else if (els.playerViewport.webkitRequestFullscreen) {
+      els.playerViewport.webkitRequestFullscreen();
+    }
+  }
+
+  /** 자체 제작 실시간 컨트롤 이벤트 바인딩 */
+  function initCustomLiveControls() {
+    els.videoPlayer.addEventListener("click", togglePlayPause);
+    els.videoPlayer.addEventListener("contextmenu", (e) => e.preventDefault());
+    els.videoPlayer.addEventListener("play", syncLiveControlsUi);
+    els.videoPlayer.addEventListener("pause", syncLiveControlsUi);
+    els.videoPlayer.addEventListener("volumechange", syncLiveControlsUi);
+
+    els.livePlayBtn.addEventListener("click", togglePlayPause);
+    els.liveCenterPlay.addEventListener("click", togglePlayPause);
+    els.liveBadgeBtn.addEventListener("click", () => {
+      if (els.videoPlayer.paused) {
+        els.videoPlayer.play().catch(() => {});
+      }
+      showControlsTemporarily();
+    });
+
+    els.liveUnmutePill.addEventListener("click", unmutePlayer);
+    els.liveMuteBtn.addEventListener("click", toggleMute);
+
+    els.liveVolumeSlider.addEventListener("input", (e) => {
+      const val = Number(e.target.value);
+      els.videoPlayer.volume = val;
+      els.videoPlayer.muted = val === 0;
+      if (val > 0) lastVolume = val;
+      syncLiveControlsUi();
+      showControlsTemporarily();
+    });
+
+    els.liveFullscreenBtn.addEventListener("click", toggleFullscreen);
+    document.addEventListener("fullscreenchange", syncLiveControlsUi);
+
+    els.playerViewport.addEventListener("mousemove", showControlsTemporarily);
+    els.playerViewport.addEventListener("touchstart", showControlsTemporarily, { passive: true });
+    els.playerViewport.addEventListener("mouseleave", () => {
+      clearTimeout(controlsHideTimer);
+      if (!els.videoPlayer.paused) {
+        els.playerViewport.classList.remove("controls-visible");
+      }
+    });
+
+    syncLiveControlsUi();
+  }
+
   /** 플레이리스트 제어 바인딩 (이전/다음/반복모드/자동연속재생) */
   function initPlayerEvents() {
     els.videoPlayer.addEventListener("loadedmetadata", () => {
       consecutiveErrors = 0;
+
+      if (pendingRandomSeek !== null) {
+        const actualDur =
+          Number.isFinite(els.videoPlayer.duration) && els.videoPlayer.duration > 0
+            ? els.videoPlayer.duration
+            : null;
+        const targetTime = actualDur
+          ? Math.min(pendingRandomSeek, Math.max(0, actualDur - 1.5))
+          : pendingRandomSeek;
+        els.videoPlayer.currentTime = Math.max(0, targetTime);
+        pendingRandomSeek = null;
+      }
+
       updateVideoProgress();
     });
 
@@ -433,8 +626,7 @@
 
       const current = (config.schedule || [])[currentProgramIndex];
       if (current && getActiveChannel()?.type === "playlist") {
-        const modeLabel = isSingle ? "한 편 반복 중" : "전체 편성 연속 반복 중";
-        els.playerStatusText.textContent = `🎬 ${current.title} (${modeLabel} · 음소거 해제 가능)`;
+        els.playerStatusText.textContent = `📡 실시간 방송 중 · ${current.title}`;
       }
     });
   }
@@ -767,8 +959,9 @@
     initTheme();
     initModal();
     initEventQuiz();
+    initCustomLiveControls();
     initPlayerEvents();
-    selectChannel(activeChannelId);
+    selectChannel(activeChannelId, true);
     setInterval(updateClock, 15000);
   }
 

@@ -60,8 +60,8 @@
     <!-- 플레이어 영역 -->
     <section class="player-card" aria-label="실시간 방송 플레이어">
       <div class="player-viewport" id="playerViewport">
-        <!-- HLS / MP4 플레이어 -->
-        <video id="videoPlayer" class="video-element" controls playsinline autoplay muted></video>
+        <!-- HLS / MP4 플레이어 (자체 실시간 방송 컨트롤 사용) -->
+        <video id="videoPlayer" class="video-element" playsinline autoplay muted disablePictureInPicture></video>
         <!-- YouTube 임베드 플레이어 (필요 시 자동 전환) -->
         <iframe
           id="youtubePlayer"
@@ -76,9 +76,61 @@
           <span class="channel-badge" id="activeChannelBadge">CH 1 · 키즈박스 온에어</span>
         </div>
 
+        <!-- 음소거 해제 안내 플로팅 버튼 -->
+        <button type="button" class="live-unmute-pill" id="liveUnmutePill" aria-label="방송 소리 켜기">
+          <span aria-hidden="true">🔇</span>
+          <span>클릭해서 소리 켜기</span>
+        </button>
+
+        <!-- 일시정지 시 중앙 재생 버튼 오버레이 -->
+        <button type="button" class="live-center-play hidden" id="liveCenterPlay" aria-label="실시간 방송 재생">
+          <span aria-hidden="true">▶</span>
+        </button>
+
         <!-- 플레이어 우측 하단 워터마크 오버레이 -->
         <div class="player-watermark" id="playerWatermark" aria-hidden="true">
           <img src="img/kidsbox-watermark.png" alt="" class="watermark-img" />
+        </div>
+
+        <!-- 자체 제작 실시간 방송 컨트롤 바 -->
+        <div class="live-controls" id="liveControls" role="group" aria-label="실시간 방송 플레이어 컨트롤">
+          <div class="live-progress-line" aria-hidden="true">
+            <div class="live-progress-glow"></div>
+          </div>
+          <div class="live-controls-row">
+            <div class="live-controls-left">
+              <button type="button" class="lc-btn" id="livePlayBtn" aria-label="일시정지" title="재생 / 일시정지">
+                <span id="livePlayIcon">⏸</span>
+              </button>
+              <div class="lc-volume-group">
+                <button type="button" class="lc-btn" id="liveMuteBtn" aria-label="소리 켜기" title="음소거 전환">
+                  <span id="liveMuteIcon">🔇</span>
+                </button>
+                <input
+                  type="range"
+                  class="lc-volume-slider"
+                  id="liveVolumeSlider"
+                  min="0"
+                  max="1"
+                  step="0.05"
+                  value="1"
+                  aria-label="볼륨 조절"
+                />
+              </div>
+              <button type="button" class="lc-live-badge" id="liveBadgeBtn" title="실시간 방송 중">
+                <span class="lc-live-dot"></span>
+                <span>LIVE</span>
+              </button>
+              <span class="lc-program-title" id="liveProgramTitle">키즈박스 온에어</span>
+            </div>
+
+            <div class="live-controls-right">
+              <span class="lc-onair-text">실시간 송출 중</span>
+              <button type="button" class="lc-btn" id="liveFullscreenBtn" aria-label="전체화면" title="전체화면 전환">
+                <span id="liveFullscreenIcon">⛶</span>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
